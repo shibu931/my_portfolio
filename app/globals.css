@@ -2,6 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
+html {
+  scroll-behavior: smooth;
+  /* framer-motion's useScroll measures offsets against the root; it must not be static */
+  position: relative;
+}
+
 body {
   font-family: Arial, Helvetica, sans-serif;
   background-color: #ebebeb;
@@ -15,6 +21,15 @@ h2,h3,h4,h5,h6{
   @apply font-poppins
 }
 
+/* Sections linked from the sticky navbar shouldn't hide under it */
+[id] {
+  scroll-margin-top: 6rem;
+}
+
+::selection {
+  background: rgb(139 92 246 / 0.3);
+}
+
 @layer utilities {
   .text-balance {
     text-wrap: balance;
@@ -25,14 +40,89 @@ h2,h3,h4,h5,h6{
   :root {
     --radius: 0.5rem;
   }
+
+  /* One consistent, visible keyboard focus ring across the site */
+  :focus-visible {
+    outline: 2px solid #7c3aed;
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  .dark :focus-visible {
+    outline-color: #c4b5fd;
+  }
+}
+
+@layer components {
+  /* Glass panel used by every bento card. Same translucent look as before,
+     with a crisper edge highlight and slightly more opacity for legibility. */
+  .panel {
+    @apply relative rounded border p-5 shadow-md backdrop-blur-sm transition-[border-color,box-shadow] duration-500
+      bg-white/35 border-white/70
+      dark:bg-slate-700/25 dark:border-violet-300/[0.09];
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.55),
+      0 4px 6px -1px rgb(0 0 0 / 0.08),
+      0 2px 4px -2px rgb(0 0 0 / 0.06);
+  }
+  .dark .panel {
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.05),
+      0 4px 6px -1px rgb(0 0 0 / 0.3),
+      0 2px 4px -2px rgb(0 0 0 / 0.25);
+  }
+  @media (hover: hover) {
+    .panel:hover {
+      @apply border-violet-300/60 dark:border-violet-300/20;
+    }
+  }
 }
 
 .input-field{
   @apply w-full dark:bg-slate-300/25 dark:placeholder:text-white/80 px-4 py-2 rounded-md border border-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all duration-300
 }
 
+/* Text link with an underline that redraws on hover.
+   violet-700 / violet-300 keep AA contrast on both themes (violet-400 did not on light). */
 .nav-btn{
-  @apply tracking-wider text-violet-400 underline underline-offset-2
+  @apply relative inline-flex items-center tracking-wider font-medium text-violet-700 dark:text-violet-300;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 100% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 0.4s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s;
+}
+@media (hover: hover) {
+  .nav-btn:hover {
+    background-size: 0% 1px;
+    background-position: 100% 100%;
+    animation: underline-in 0.5s 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+}
+@keyframes underline-in {
+  from { background-size: 0% 1px; background-position: 0 100%; }
+  to   { background-size: 100% 1px; background-position: 0 100%; }
+}
+.nav-btn svg {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nav-btn:hover svg {
+  transform: translateX(3px);
+}
+
+/* Tactile press + lift for the solid contact buttons */
+.btn-press {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s, filter 0.25s;
+}
+@media (hover: hover) {
+  .btn-press:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px -8px rgb(76 29 149 / 0.55);
+    filter: saturate(1.1);
+  }
+}
+.btn-press:active {
+  transform: translateY(0) scale(0.96);
+  transition-duration: 0.08s;
 }
 
 .block-container {
@@ -75,4 +165,64 @@ h2,h3,h4,h5,h6{
 
 .block-container:hover > .btn-front {
   transform: translateZ(80px) translateY(-5px) rotateX(15deg) rotateY(15deg);
+}
+
+/* ---------- Project previews ---------- */
+
+/* The screenshot frame is a size container so the pan distance can be
+   expressed as "image height minus frame height" with cqh units. */
+.project-shot {
+  container-type: size;
+}
+.project-shot img.pan {
+  transform: translate3d(0, 0, 0);
+  transition: transform 1.2s cubic-bezier(0.65, 0, 0.35, 1);
+  will-change: transform;
+}
+@media (hover: hover) {
+  .project-card:hover .project-shot img.pan,
+  .project-card:focus-within .project-shot img.pan {
+    transform: translate3d(0, calc(-100% + 100cqh), 0);
+    transition-duration: 5s;
+    transition-timing-function: cubic-bezier(0.45, 0, 0.25, 1);
+  }
+}
+
+/* ---------- Theme switch: circular wipe from the toggle ---------- */
+/* The default cross-fade is replaced by a clip-path animation driven from ThemeToggle.tsx */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 2;
+}
+/* the outgoing theme dims slightly as the new one sweeps over it */
+html[data-theme-transition] ::view-transition-old(root) {
+  animation: theme-dim 850ms cubic-bezier(0.76, 0, 0.24, 1) forwards;
+}
+@keyframes theme-dim {
+  to { filter: brightness(0.82) saturate(0.9); }
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .project-card:hover .project-shot img.pan,
+  .project-card:focus-within .project-shot img.pan {
+    transform: none;
+  }
 }

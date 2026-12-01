@@ -21,9 +21,11 @@ interface VortexProps {
 export const Vortex = (props: VortexProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef(null);
-  const particleCount = props.particleCount || 700;
+  let particleCount = props.particleCount || 700;
   const particlePropCount = 9;
-  const particlePropsLength = particleCount * particlePropCount;
+  let particlePropsLength = particleCount * particlePropCount;
+  let rafId = 0;
+  let framesLeft = Infinity; // finite when the user prefers reduced motion
   const rangeY = props.rangeY || 100;
   const baseTTL = 50;
   const rangeTTL = 150;
@@ -62,6 +64,15 @@ export const Vortex = (props: VortexProps) => {
       const ctx = canvas.getContext("2d");
 
       if (ctx) {
+        // Fewer particles on small screens: the glow pass is fill-rate heavy
+        if (!props.particleCount && window.innerWidth < 768) {
+          particleCount = 300;
+          particlePropsLength = particleCount * particlePropCount;
+        }
+        // Reduced motion: render a short settle, then hold a still frame
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          framesLeft = 90;
+        }
         resize(canvas, ctx);
         initParticles();
         draw(canvas, ctx);
@@ -110,7 +121,9 @@ export const Vortex = (props: VortexProps) => {
     renderGlow(canvas, ctx);
     renderToScreen(canvas, ctx);
 
-    window.requestAnimationFrame(() => draw(canvas, ctx));
+    if (--framesLeft > 0) {
+      rafId = window.requestAnimationFrame(() => draw(canvas, ctx));
+    }
   };
 
   const drawParticles = (ctx: CanvasRenderingContext2D) => {
@@ -228,13 +241,18 @@ export const Vortex = (props: VortexProps) => {
 
   useEffect(() => {
     setup();
-    window.addEventListener("resize", () => {
+    const onResize = () => {
       const canvas = canvasRef.current;
       const ctx = canvas?.getContext("2d");
       if (canvas && ctx) {
         resize(canvas, ctx);
       }
-    });
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   return (
@@ -245,7 +263,7 @@ export const Vortex = (props: VortexProps) => {
         ref={containerRef}
         className=" h-full w-full inset-0 -z-10 bg-transparent flex items-center justify-center"
       >
-        <canvas ref={canvasRef}></canvas>
+        <canvas ref={canvasRef} aria-hidden="true"></canvas>
       </motion.div>
 
       <div className={cn("relative z-10", props.className)}>

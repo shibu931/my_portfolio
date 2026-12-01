@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import Navbar from "@/components/Navbar";
-import GridBackground from "@/components/GridBackground";
+import ScrollIndicator from "@/components/ScrollIndicator";
+import { MotionProvider } from "@/components/motion/Reveal";
 import { Poppins, Orbitron, Roboto } from "next/font/google";
 import { Vortex } from "@/components/ui/Vortex";
 import Script from "next/script";
@@ -137,7 +138,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
       <meta name="google-site-verification" content="eEkeknD5LTOpf1fms3s50nIrsijCV88Iguar9trsoxo" />
         <script
@@ -155,21 +156,25 @@ export default function RootLayout({
           }
         </Script>
       </head>
-      <ThemeProvider
-        attribute="class"
-        defaultTheme="light"
-        enableSystem
-        disableTransitionOnChange
+      {/* ThemeProvider renders an inline <script>; it must live inside <body>,
+          not directly under <html>, or React fails to hydrate the page */}
+      <body
+        className={`${orbitron.variable} ${roboto.variable} ${poppins.variable} antialiased transition-colors dark:text-white dark:bg-[#0e081e]`}
       >
-        <body
-          className={`${orbitron.variable} ${roboto.variable} ${poppins.variable} antialiased transition-colors dark:text-white dark:bg-[#0e081e]`}
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="light"
+          enableSystem
+          disableTransitionOnChange
         >
-          <Navbar />
-          {children}
-          <Vortex/>
-          {/* <GridBackground /> */}
-        </body>
-      </ThemeProvider>
+          <MotionProvider>
+            <ScrollIndicator />
+            <Navbar />
+            {children}
+            <Vortex/>
+          </MotionProvider>
+        </ThemeProvider>
+      </body>
     </html>
   );
 }

@@ -1,6 +1,7 @@
 import { allLinks } from '@/data'
 import React from 'react'
 import ServiceCard from './ui/ServiceCard'
+import { RevealGroup, RevealItem, SectionHeading } from './motion/Reveal'
 
 const Services = () => {
     const services = [
@@ -26,25 +27,25 @@ const Services = () => {
         },
     ]
   return (
-    <div className="bg-white/25 backdrop-blur-sm dark:bg-slate-700/25 dark:border-purple-950/25 shadow-md border rounded p-5" id='services'>
-    <div className="flex lg:justify-between flex-col lg:flex-row">
-      <h2 className="text-xl font-bold uppercase font-orbitron tracking-wider">
-        Service&apos;s I Offer
-      </h2>
+    <div className="panel h-full flex flex-col" id='services'>
+    <div className="flex lg:justify-between flex-col gap-1 lg:flex-row lg:items-end">
+      <SectionHeading>Services I Offer</SectionHeading>
       <a
         href={allLinks.service.href}
-        className="nav-btn"
+        className="nav-btn self-start lg:self-auto"
       >
         {allLinks.service.label}
       </a>
     </div>
-    <div className="mt-3 sm:mt-4 grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+    <RevealGroup className="flex-1 mt-4 sm:mt-5 grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" stagger={0.08}>
         {
             services.map(({title,iconDark,iconLight})=>(
-                <ServiceCard key={title} title={title} iconDark={iconDark} iconLight={iconLight}/>
+                <RevealItem key={title} className="h-full">
+                  <ServiceCard title={title} iconDark={iconDark} iconLight={iconLight}/>
+                </RevealItem>
             ))
         }
-    </div>
+    </RevealGroup>
   </div>
   )
 }
